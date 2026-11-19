@@ -355,7 +355,7 @@ foreach(_header IN LISTS _marked_headers)
             VERBATIM)
     list(APPEND _gen_outputs "${_gen_h}" "${_gen_cpp}")
 endforeach()
-add_custom_target(HeaderToolTrigger DEPENDS ${_gen_outputs} ScytheMarkerScan)
+add_custom_target(HeaderToolTrigger DEPENDS ${_gen_outputs} ScytheMarkerScan ScytheHeaderTool PCHBuildCommand)
 
 set(_marked_stems "")
 foreach(_h IN LISTS _marked_headers)
