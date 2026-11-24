@@ -375,7 +375,7 @@ int main(int argc, const char** argv)
             llvm::SmallString<256> stem(llvm::sys::path::filename(relativePath));
             llvm::sys::path::replace_extension(stem, "");
 
-            const auto files = EmitHeader(relativePath, classes);
+            const auto files = EmitGenerated(relativePath, classes);
             WriteIfChanged(emitDir + "/" + std::string(stem.str()) + ".generated.h", files.header);
             WriteIfChanged(emitDir + "/" + std::string(stem.str()) + ".gen.cpp",   files.source);
         }

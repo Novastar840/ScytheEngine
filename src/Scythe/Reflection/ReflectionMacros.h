@@ -18,5 +18,8 @@
 // Prevents red squiggles on a clean checkout before the tool has run.
 #if defined(__INTELLISENSE__) || defined(__clangd__) || defined(__RESHARPER__) || defined(__CLION_IDE__)
     #undef GENERATED_BODY
-    #define GENERATED_BODY()
+    #define GENERATED_BODY() \
+        public: \
+            static const ::Scythe::Reflection::ClassInfo& StaticClassInfo(); \
+        private:
 #endif

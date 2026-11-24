@@ -50,8 +50,9 @@ file(GLOB_RECURSE ENGINE_SOURCES
 add_executable(EngineApp ${ENGINE_SOURCES})
 
 set(ENGINE_PCH "src/Scythe/ScytheEnginePCH.h")
-target_sources(EngineApp PRIVATE ${ENGINE_PCH})
+target_sources(EngineApp PRIVATE ${ENGINE_PCH} ${SCYTHE_GENERATED_CPP} ${SCYTHE_GENERATED_HEADERS})
 target_precompile_headers(EngineApp PRIVATE ${ENGINE_PCH})
+set_source_files_properties(${SCYTHE_GENERATED_CPP} ${SCYTHE_GENERATED_HEADERS} PROPERTIES GENERATED TRUE)
 
 target_compile_definitions(EngineApp PRIVATE _SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING)
 

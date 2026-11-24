@@ -343,6 +343,9 @@ set(_prime_deps
 set(_gen_dir "${CMAKE_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${_gen_dir}")
 
+set(_gen_outputs "")
+set(_gen_cpps "")
+set(_gen_headers "")
 foreach(_header IN LISTS _marked_headers)
     get_filename_component(_stem "${_header}" NAME_WE)
     set(_gen_h   "${_gen_dir}/${_stem}.generated.h")
@@ -354,8 +357,13 @@ foreach(_header IN LISTS _marked_headers)
             COMMENT "[SHT] Generated reflection for ${_header}"
             VERBATIM)
     list(APPEND _gen_outputs "${_gen_h}" "${_gen_cpp}")
+    list(APPEND _gen_cpps    "${_gen_cpp}")
+    list(APPEND _gen_headers "${_gen_h}")
 endforeach()
 add_custom_target(HeaderToolTrigger DEPENDS ${_gen_outputs} ScytheMarkerScan ScytheHeaderTool PCHBuildCommand)
+
+set(SCYTHE_GENERATED_CPP     ${_gen_cpps}    PARENT_SCOPE)
+set(SCYTHE_GENERATED_HEADERS ${_gen_headers} PARENT_SCOPE)
 
 set(_marked_stems "")
 foreach(_h IN LISTS _marked_headers)
