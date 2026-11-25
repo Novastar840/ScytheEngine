@@ -6,6 +6,21 @@ namespace Scythe::HeaderTool
 {
     namespace
     {
+        // ReSharper disable once CppDoxygenUnresolvedReference
+        /// \brief Escapes backslashes and double-quotes for embedding in a C++ string literal.
+        ///
+        /// Prefixes every '\\' and '"' in \p text with an additional backslash, so the
+        /// returned text can be placed between the quotes of a C++ string literal and
+        /// still be parsed back to the original input.
+        ///
+        /// \param text  Raw input string.
+        /// \return      \p text with each '\\' and '"' prefixed by an extra '\\'.
+        ///
+        /// \code
+        ///   Input (raw)      ->  Output (raw)
+        ///   hello "world"    ->  hello \"world\"
+        ///   path\to\file     ->  path\\to\\file
+        /// \endcode
         std::string Escape(const std::string& text)
         {
             std::string out;
