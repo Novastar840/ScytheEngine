@@ -50,9 +50,15 @@ file(GLOB_RECURSE ENGINE_SOURCES
 add_executable(EngineApp ${ENGINE_SOURCES})
 
 set(ENGINE_PCH "src/Scythe/ScytheEnginePCH.h")
-target_sources(EngineApp PRIVATE ${ENGINE_PCH} ${SCYTHE_GENERATED_CPP} ${SCYTHE_GENERATED_HEADERS})
+
+# Pick up any existing generated files (first-configure may have none;
+# after build + reconfigure they appear on disk).
+file(GLOB SCYTHE_GEN_CPP_FILES CONFIGURE_DEPENDS "${CMAKE_BINARY_DIR}/generated/*.gen.cpp")
+file(GLOB SCYTHE_GEN_H_FILES   CONFIGURE_DEPENDS "${CMAKE_BINARY_DIR}/generated/*.generated.h")
+
+target_sources(EngineApp PRIVATE ${ENGINE_PCH} ${SCYTHE_GENERATED_CPP} ${SCYTHE_GENERATED_HEADERS} ${SCYTHE_GEN_CPP_FILES} ${SCYTHE_GEN_H_FILES})
 target_precompile_headers(EngineApp PRIVATE ${ENGINE_PCH})
-set_source_files_properties(${SCYTHE_GENERATED_CPP} ${SCYTHE_GENERATED_HEADERS} PROPERTIES GENERATED TRUE)
+set_source_files_properties(${SCYTHE_GENERATED_CPP} ${SCYTHE_GENERATED_HEADERS} ${SCYTHE_GEN_CPP_FILES} ${SCYTHE_GEN_H_FILES} PROPERTIES GENERATED TRUE)
 
 target_compile_definitions(EngineApp PRIVATE _SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING)
 
