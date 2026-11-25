@@ -23,7 +23,7 @@ namespace Scythe::Reflection
     struct ClassInfo
     {
         std::string name;
-        std::string namespaceQualified;
+        std::string namespaceQualifiedName;
         std::vector<PropertyInfo> properties;
         std::vector<FunctionInfo> functions;
         std::unordered_map<std::string, std::string> classMetadata;
