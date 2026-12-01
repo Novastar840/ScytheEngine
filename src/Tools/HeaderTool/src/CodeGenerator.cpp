@@ -57,23 +57,42 @@ namespace Scythe::HeaderTool
             o << "        ::Scythe::Reflection::ClassInfo ci;\n";
             o << "        ci.name = \"" << Escape(c.name) << "\";\n";
             o << "        ci.namespaceQualifiedName = \"" << Escape(c.namespaceQualifiedName) << "\";\n";
-            //o << "        ci.headerPath = \"" << Escape(c.headerPath) << "\";\n";
+            o << "        ci.baseClassName = \"" << Escape(c.baseClass) << "\";\n";
             o << "        ci.properties =\n        {\n";
             for (const auto& p : c.properties) // declaration order: stable
             {
                 o << "            { \"" << Escape(p.name) << "\", \"" << Escape(p.cppType) << "\", "
                     << "offsetof(" << c.namespaceQualifiedName << ", " << p.name << "), { ";
-                for (const auto& [k, v] : p.metaData) // std::map: sorted, deterministic
+                for (const auto& [k, v] : p.metaData)
                     o << "{ \"" << Escape(k) << "\", \"" << Escape(v) << "\" }, ";
                 o << "} },\n";
             }
             o << "        };\n";
+            
+            const bool isSubsystem  = c.crtBaseClass.starts_with("SubsystemImpl") ||
+                          c.baseClass   .starts_with("Subsystem");
+            const bool isComponent  = c.crtBaseClass.starts_with("ComponentImpl") ||
+                                      c.baseClass   .starts_with("Component") ||
+                                      c.baseClass   == "ComponentImpl";
+            const bool isGameObject = c.crtBaseClass.starts_with("GameObjectImpl") ||
+                                      c.baseClass   .starts_with("GameObject");
+            
+            if (isSubsystem)
+                o << "        ci.makeSubsystem = []{ return UniquePtr<Subsystem>(std::make_unique<"
+                     << c.namespaceQualifiedName << ">()); };\n";
+            else if (isComponent)
+                o << "        ci.makeComponent = []{ return UniquePtr<Component>(std::make_unique<"
+                     << c.namespaceQualifiedName << ">()); };\n";
+            else if (isGameObject)
+                o << "        ci.makeGameObject = []{ return UniquePtr<GameObject>(std::make_unique<"
+                     << c.namespaceQualifiedName << ">()); };\n";
+            
             o << "        return ci;\n";
             o << "    }();\n";
             o << "    return info;\n}\n\n";
             o << "namespace\n{\n";
             o << "    const int s_ReflectionRegistrar_" << Sanitize(c.namespaceQualifiedName) << " =\n";
-            o << "        (::Scythe::Reflection::TypeRegistry::Get().Register("
+            o << "        (::Scythe::Reflection::TypeRegistry::Get().Register(&"
                 << c.namespaceQualifiedName << "::StaticClassInfo()), 0);\n";
             o << "}\n\n";
         }

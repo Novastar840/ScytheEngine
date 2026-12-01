@@ -68,7 +68,8 @@ namespace Scythe
                 if (const auto* spec = baseType->getAs<TemplateSpecializationType>())
                 {
                     const std::string tmpl = spec->getTemplateName().getAsTemplateDecl()->getNameAsString();
-                    if (tmpl == "ComponentImpl" || tmpl == "compImpl")
+                    if (tmpl == "ComponentImpl" || tmpl == "compImpl" ||
+                        tmpl == "SubsystemImpl"  || tmpl == "GameObjectImpl")
                     {
                         info.crtBaseClass = tmpl;
                         if (spec->template_arguments().size() == 1 && spec->template_arguments()[0].getKind() == TemplateArgument::Type)

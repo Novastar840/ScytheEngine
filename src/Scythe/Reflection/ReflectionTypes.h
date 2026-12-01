@@ -1,6 +1,16 @@
 #pragma once
+#include <functional>
+#include <memory>
+#include <ranges>
 #include <string>
 #include <unordered_map>
+
+namespace Scythe
+{
+    class Component;
+    class Subsystem;
+    class GameObject;
+}
 
 namespace Scythe::Reflection
 {
@@ -24,9 +34,14 @@ namespace Scythe::Reflection
     {
         std::string name;
         std::string namespaceQualifiedName;
+        std::string baseClassName;
         std::vector<PropertyInfo> properties;
         std::vector<FunctionInfo> functions;
         std::unordered_map<std::string, std::string> classMetadata;
+        
+        std::function<std::unique_ptr<Component>()>   makeComponent;
+        std::function<std::unique_ptr<Subsystem>()>   makeSubsystem;
+        std::function<std::unique_ptr<GameObject>()>  makeGameObject;
     };
     
     class TypeRegistry
@@ -38,25 +53,33 @@ namespace Scythe::Reflection
             return instance;
         }
         
-        void Register(const ClassInfo& info)
+        void Register(const ClassInfo* info)
         {
             m_Classes.push_back(info);
         }
         
+        template <typename Fn>
+            requires std::invocable<Fn, const ClassInfo&>
+        void ForEach(Fn&& function)
+        {
+            for (auto& info : m_Classes)
+                function(*info);
+        }
+        
         const ClassInfo* FindByName(const std::string& name) const
         {
-            for (const ClassInfo& c : m_Classes)
+            for (const ClassInfo* c : m_Classes)
             {
-                if (c.name == name)
+                if (c->name == name)
                 {
-                    return &c;
+                    return c;
                 }
             }
             return nullptr;
         }
 
-        const std::vector<ClassInfo>& GetAllClasses() const { return m_Classes; }
+        const std::vector<const ClassInfo*>& GetAllClasses() const { return m_Classes; }
     private:
-        std::vector<ClassInfo> m_Classes;
+        std::vector<const ClassInfo*> m_Classes;
     };
 }

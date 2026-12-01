@@ -1,13 +1,15 @@
 #pragma once
 #include <utility>
 #include "GameObject.h"
-#include "Reflection.h"
+
+#include "SceneObject.generated.h"
 
 namespace Scythe
 {
+    SCYTHE_CLASS()
     class SceneObject : public GameObject
     {
-        SCYTHE_GAME_OBJECT(SceneObject)
+        GENERATED_BODY()
     public:
         template<typename... Ts>
         SceneObject(

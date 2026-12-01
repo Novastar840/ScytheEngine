@@ -3,14 +3,18 @@
 #include "Core/Component.h"
 #include "glm/glm.hpp"
 #include "glm/gtc/quaternion.hpp"
+#include "Reflection/ReflectionMacros.h"
+
+#include "TransformComponent.generated.h"
 
 // Coordinate convention: X-forward, Y-up, Z-right.
 
 namespace Scythe 
 {
+    SCYTHE_CLASS()
     class TransformComponent : public ComponentImpl<TransformComponent>
     {
-        SCYTHE_COMPONENT(TransformComponent)
+        GENERATED_BODY()
     public:
         TransformComponent(
             Vec3 position = Vec3(0.0f),

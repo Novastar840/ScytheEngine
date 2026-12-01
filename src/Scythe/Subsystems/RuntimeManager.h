@@ -2,12 +2,16 @@
 
 #include "Core/Subsystem.h"
 #include "Core/Scene.h"
+#include "Reflection/ReflectionMacros.h"
+
+#include "RuntimeManager.generated.h"
 
 namespace Scythe
 {
-    class RuntimeManager : public Subsystem
+    SCYTHE_CLASS()
+    class RuntimeManager : public SubsystemImpl<RuntimeManager>
     {
-        SCYTHE_SUBSYSTEM(RuntimeManager)
+        GENERATED_BODY()
     public:
         bool Initialize() override;
         

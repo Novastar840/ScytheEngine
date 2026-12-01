@@ -1,9 +1,12 @@
 #pragma once
 #include "Subsystem.h"
 #include <utility>
+#include "Timers.h"
 
 namespace Scythe 
 {
+#define GET_STATIC_CLASS_INFO_FROM_T T::StaticClassInfo()
+    
     class SubsystemManager 
     {
     public:
@@ -11,58 +14,54 @@ namespace Scythe
         // SCYTHE_SUBSYSTEM(...)
         void RegisterAllFromRegistry()
         {
-            for (const auto& entry : Reflect::GetRegistry<Subsystem>())
+            TimingGuard timer;
+            timer.SetLabel("subsystem registration");
+            timer.SetNow();
+            Reflection::TypeRegistry::Get().ForEach([this](const Reflection::ClassInfo& info)
             {
-                // Already manually registered?
-                if (m_Subsystems.contains(entry.TypeID))
-                {
-                    continue;
-                }
+                if (info.makeSubsystem)
+                    Register(&info, info.makeSubsystem());
+            });
+            timer.PrintTime();
+        }
+        
+        Subsystem* Register(const Reflection::ClassInfo* info, UniquePtr<Subsystem> subsystem)
+        {
+            if (auto it = m_Subsystems.find(info); it != m_Subsystems.end())
+                return it->second.get();
 
-                if (!entry.Factory)
-                {
-                    continue;
-                }
-
-                std::unique_ptr<Subsystem> subsystem = entry.Factory();
-
-                if (!subsystem)
-                {
-                    continue;
-                }
-
-                Subsystem* ptr = subsystem.get();
-
-                m_Subsystems.emplace(entry.TypeID, std::move(subsystem));
-                m_InitOrder.push_back(ptr);
-            }
+            Subsystem* ptr = subsystem.get();
+            m_InitOrder.push_back(ptr);
+            m_Subsystems.emplace(info, std::move(subsystem));
+            return ptr;
         }
         
         template<typename T, typename... Args>
-        T* Register(Args&&... args) 
+            requires std::is_base_of_v<Subsystem, T> && std::constructible_from<T, Args...>
+        T* Register(Args&&... args)
         {
-            uintptr_t typeID = GetTypeID<T>();
-            
-            if (m_Subsystems.contains(typeID)) 
+            Reflection::ClassInfo* info = &GET_STATIC_CLASS_INFO_FROM_T;
+
+            if (const auto it = m_Subsystems.find(info); it != m_Subsystems.end())
             {
-                return static_cast<T*>(m_Subsystems[typeID].get());
+                return static_cast<T*>(it->second.get());
             }
             
             auto subsystem = std::make_unique<T>(std::forward<Args>(args)...);
             T* ptr = subsystem.get();
             
-            m_Subsystems[typeID] = std::move(subsystem);
+            m_Subsystems[info] = std::move(subsystem);
             m_InitOrder.push_back(ptr);
             
             return ptr;
         }
         
         template<typename T>
+            requires std::is_base_of_v<Subsystem, T>
         T* Get() const 
         {
-            size_t typeID = GetTypeID<T>();
-            auto it = m_Subsystems.find(typeID);
-            if (it != m_Subsystems.end()) 
+            Reflection::ClassInfo* info = &GET_STATIC_CLASS_INFO_FROM_T;
+            if (const auto it = m_Subsystems.find(info); it != m_Subsystems.end()) 
             {
                 return static_cast<T*>(it->second.get());
             }
@@ -100,14 +99,7 @@ namespace Scythe
             }
         }
     private:
-        template<typename T>
-        static uintptr_t GetTypeID() 
-        {
-            static constexpr bool dummy = false;
-            return reinterpret_cast<uintptr_t>(&dummy);
-        }
-
-        std::unordered_map<uintptr_t, std::unique_ptr<Subsystem>> m_Subsystems;
+        std::unordered_map<const Reflection::ClassInfo*, std::unique_ptr<Subsystem>> m_Subsystems;
         std::vector<Subsystem*> m_InitOrder;
     };
 }

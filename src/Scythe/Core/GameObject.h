@@ -5,11 +5,14 @@
 #include "Component.h"
 #include "Components/TransformComponent.h"
 
+#include "GameObject.generated.h"
+
 namespace Scythe
 {
+    SCYTHE_CLASS()
     class GameObject
     {
-        SCYTHE_GAME_OBJECT(GameObject)
+        GENERATED_BODY()
     public:
         using ID = uint64_t;
         static constexpr ID INVALID_ID = 0xFFFFFFFFFFFFFFFFULL;

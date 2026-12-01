@@ -4,14 +4,17 @@
 
 #include "TransformComponent.h"
 
+#include "MeshRendererComponent.generated.h"
+
 namespace Scythe
 {
     class Model;
     class Shader;
 
+    SCYTHE_CLASS()
     class MeshRendererComponent : public ComponentImpl<MeshRendererComponent>
     {
-     SCYTHE_COMPONENT(MeshRendererComponent)   
+        GENERATED_BODY()
     public:
         MeshRendererComponent() = default;
 

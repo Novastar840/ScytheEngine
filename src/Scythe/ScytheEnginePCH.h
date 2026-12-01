@@ -58,5 +58,4 @@ namespace Scythe {
 // ==========================================
 // 4. Engine Files
 // ==========================================
-#include "Core/Reflection.h"
 #include "Core/CoordinateSystem.h"

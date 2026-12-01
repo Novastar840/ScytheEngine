@@ -3,6 +3,8 @@
 #include "Core/Component.h"
 #include "Components/TransformComponent.h"
 
+#include "CameraComponent.generated.h"
+
 // Camera view matrix uses the transform's forward axis as the look direction.
 
 namespace Scythe {
@@ -26,9 +28,10 @@ namespace Scythe {
         float FarPlane = 1000.0f;
     };
 
+    SCYTHE_CLASS()
     class CameraComponent : public ComponentImpl<CameraComponent>
     {
-        SCYTHE_COMPONENT(CameraComponent)
+        GENERATED_BODY()
         DECLARE_COMPONENT_DEPENDENCY(TransformComponent);
     public:
         CameraComponent() = default;
