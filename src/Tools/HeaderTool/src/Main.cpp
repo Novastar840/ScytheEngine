@@ -265,8 +265,24 @@ int main(int argc, const char** argv)
 
     const std::string compileCommandsPath = FindCompileCommands(repoRoot);
     const std::string pchHeader = repoRoot + "/src/Scythe/ScytheEnginePCH.h";
-    const std::string Pch       = GetCompiledPCHPath(repoRoot);
-
+    
+    // --- Flag extraction ---
+    // ScytheHeaderTool --extract-flags <out.txt>
+    // Distills compile_commands.json down to the handful of flags the tool really uses and
+    // writes them only if they changed. The PCH and the generated files depend on out.txt.
+    if (argc > 2 && std::string(argv[1]) == "--extract-flags")
+    {
+        std::string text;
+        if (const auto flags = ExtractBaseFlags(compileCommandsPath))
+            for (const std::string& flag : *flags) text += flag + "\n";
+        else
+            llvm::errs() << "[SHT] warning: could not extract flags; leaving the flags file empty\n";
+        WriteIfChanged(argv[2], text);
+        return 0;
+    }
+    
+    const std::string Pch = GetCompiledPCHPath(repoRoot);
+    
     // --- PCH production ---
     // ScytheHeaderTool --build-pch <out.pch> <PCH.h>
     if (argc > 3 && std::string(argv[1]) == "--build-pch")

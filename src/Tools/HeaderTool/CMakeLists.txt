@@ -254,13 +254,14 @@ endif()
 
 # --- Setup PCH command ---
 
-# modification time changes only when the flags CONTENT changes.
-set(_cc_stable "${CMAKE_BINARY_DIR}/headerTool/compile_commands.stable.json")
+file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/headerTool")
+set(_flags_file "${CMAKE_BINARY_DIR}/headerTool/flags.txt")
 add_custom_command(
-        OUTPUT  "${_cc_stable}"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_BINARY_DIR}/compile_commands.json" "${_cc_stable}"
-        DEPENDS "${CMAKE_BINARY_DIR}/compile_commands.json")
+        OUTPUT  "${_flags_file}"
+        COMMAND ScytheHeaderTool --extract-flags "${_flags_file}"
+        DEPENDS "${CMAKE_BINARY_DIR}/compile_commands.json" ScytheHeaderTool
+        COMMENT "[SHT] Extracting parse flags"
+        VERBATIM)
 
 set(_engine_pch "${CMAKE_BINARY_DIR}/headerTool/SHT.pch")
 add_custom_command(
@@ -270,7 +271,7 @@ add_custom_command(
         DEPENDS
         "${CMAKE_SOURCE_DIR}/src/Scythe/ScytheEnginePCH.h"
         "${CMAKE_SOURCE_DIR}/src/Scythe/Reflection/ReflectionMacros.h"
-        ${_cc_stable}
+        ${_flags_file}
         COMMENT "[SHT] Generated PCH at ${_engine_pch}"
         VERBATIM)
 add_custom_target(PCHBuildCommand DEPENDS "${_engine_pch}")
@@ -336,6 +337,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_manifest}")
 # Prime dependencies. If any of these change, full redo of all generated files
 set(_prime_deps 
         "${CMAKE_SOURCE_DIR}/src/Scythe/Reflection/ReflectionMacros.h"
+        ${_flags_file}
         ScytheHeaderTool
         PCHBuildCommand
 )
@@ -382,4 +384,5 @@ endforeach()
 
 target_compile_definitions(ScytheHeaderTool PRIVATE
         "SCYTHE_COMPILE_COMMANDS=\"${CMAKE_BINARY_DIR}/compile_commands.json\""
-        "SCYTHE_HEADER_TOOL_PCH=\"${_engine_pch}\"")
+        "SCYTHE_HEADER_TOOL_PCH=\"${_engine_pch}\""
+        "SCYTHE_FLAGS_FILE=\"${_flags_file}\"")

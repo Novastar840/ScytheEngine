@@ -108,11 +108,7 @@ namespace Scythe::HeaderTool
     //   UsePch       - uses the compiled PCH.
     enum class PCHMode { None, ForceInclude, UsePch };
     
-    inline std::optional<std::vector<std::string>> BuildFlagsFromCompileCommands(
-        const std::string& dbPath,
-        const PCHMode mode,
-        const std::string& preludeHeader,
-        const std::string& preludePch)
+    inline std::optional<std::vector<std::string>> ExtractBaseFlags(const std::string& dbPath)
     {
         std::string err;
         auto db = clang::tooling::JSONCompilationDatabase::loadFromFile(
@@ -125,12 +121,19 @@ namespace Scythe::HeaderTool
             return std::nullopt;
         }
 
-        for (const clang::tooling::CompileCommand& cmd : db->getAllCompileCommands())
+        std::vector<std::string> engineFiles;
+        for (const std::string& file : db->getAllFiles())
         {
-            const llvm::StringRef file(cmd.Filename);
-            if (!file.ends_with(".cpp") && !file.ends_with(".cxx")) continue;
-            if (!file.contains("src/Scythe/") && !file.contains("src\\Scythe\\")) continue;
+            const llvm::StringRef fileRef(file);
+            if (!fileRef.ends_with(".cpp") && !fileRef.ends_with(".cxx")) continue;
+            if (!fileRef.contains("src/Scythe/") && !fileRef.contains("src\\Scythe\\")) continue;
+            engineFiles.push_back(file);
+        }
+        std::ranges::sort(engineFiles);
 
+        for (const std::string& engineFile : engineFiles)
+        for (const clang::tooling::CompileCommand& cmd : db->getCompileCommands(engineFile))
+        {
             // The compile DB holds MSVC-style flags (/I, /D, /FI, ...), so we stay in
             // clang-cl mode. Every element of this vector is ONE argv entry.
             std::vector<std::string> args;
@@ -177,30 +180,74 @@ namespace Scythe::HeaderTool
                     args.push_back(arg);
                 }
             }
-            
-            switch (mode)
-            {
-            case PCHMode::None:
-                break;                                    // header being frozen IS the prelude
-            case PCHMode::ForceInclude:
-                if (!preludeHeader.empty())
-                    args.push_back("/FI" + preludeHeader);
-                break;
-            case PCHMode::UsePch:
-                //   /Yu + /Fp : "this PCH stands in for this header"
-                //   /FI       : the include point where the substitution triggers
-                // (If the PCH is already loaded unconditionally, the /FI is skipped by
-                //  the pragma-once state serialized inside the PCH - harmless either way.)
-                args.push_back("/Yu" + preludeHeader);
-                args.push_back("/Fp" + preludePch);
-                args.push_back("/FI" + preludeHeader);
-                break;
-            }
+
             return args;
         }
 
         llvm::errs() << "[SHT] warning: no engine TU found in " << dbPath << "\n";
         return std::nullopt;
+    }
+    
+    inline std::optional<std::vector<std::string>> ReadFlagsFile(const std::string path)
+    {
+        std::ifstream in(path, std::ios::binary);
+        if (!in) return std::nullopt;
+
+        std::vector<std::string> flags;
+        std::string line;
+        while (std::getline(in, line))
+        {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (!line.empty()) flags.push_back(line);
+        }
+        if (flags.empty()) return std::nullopt;
+        return flags;
+    }
+    
+    /// Prefers the extracted flags file (cheap, a few dozen lines); falls back to parsing
+    /// compile_commands.json when the file is missing, e.g. when the tool is run by hand.
+    inline std::optional<std::vector<std::string>> LoadBaseFlags(const std::string& dbPath)
+    {
+#ifdef SCYTHE_FLAGS_FILE
+        if (auto flags = ReadFlagsFile(SCYTHE_FLAGS_FILE))
+            return flags;
+#endif
+        return ExtractBaseFlags(dbPath);
+    }
+
+    inline void ApplyPchMode(std::vector<std::string>& args, const PCHMode mode,
+                         const std::string& preludeHeader, const std::string& preludePch)
+    {
+        switch (mode)
+        {
+        case PCHMode::None:
+            break;
+        case PCHMode::ForceInclude:
+            if (!preludeHeader.empty())
+                args.push_back("/FI" + preludeHeader);
+            break;
+        case PCHMode::UsePch:
+            //   /Yu + /Fp : "this PCH stands in for this header"
+            //   /FI       : the include point where the substitution triggers
+            // (If the PCH is already loaded unconditionally, the /FI is skipped by
+            //  the pragma-once state serialized inside the PCH - harmless either way.)
+            args.push_back("/Yu" + preludeHeader);
+            args.push_back("/Fp" + preludePch);
+            args.push_back("/FI" + preludeHeader);
+            break;
+        }
+    }
+
+    inline std::optional<std::vector<std::string>> BuildFlagsFromCompileCommands(
+        const std::string& dbPath,
+        const PCHMode mode,
+        const std::string& preludeHeader,
+        const std::string& preludePch)
+    {
+        auto flags = LoadBaseFlags(dbPath);
+        if (!flags) return std::nullopt;
+        ApplyPchMode(*flags, mode, preludeHeader, preludePch);
+        return flags;
     }
     
     inline std::string GetCompiledPCHPath(const std::string& root)
