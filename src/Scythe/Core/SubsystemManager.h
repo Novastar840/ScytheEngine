@@ -40,7 +40,7 @@ namespace Scythe
             requires std::is_base_of_v<Subsystem, T> && std::constructible_from<T, Args...>
         T* Register(Args&&... args)
         {
-            Reflection::ClassInfo* info = &GET_STATIC_CLASS_INFO_FROM_T;
+            const Reflection::ClassInfo* info = &GET_STATIC_CLASS_INFO_FROM_T;
 
             if (const auto it = m_Subsystems.find(info); it != m_Subsystems.end())
             {
@@ -60,7 +60,7 @@ namespace Scythe
             requires std::is_base_of_v<Subsystem, T>
         T* Get() const 
         {
-            Reflection::ClassInfo* info = &GET_STATIC_CLASS_INFO_FROM_T;
+            const Reflection::ClassInfo* info = &GET_STATIC_CLASS_INFO_FROM_T;
             if (const auto it = m_Subsystems.find(info); it != m_Subsystems.end()) 
             {
                 return static_cast<T*>(it->second.get());
