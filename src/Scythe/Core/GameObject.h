@@ -4,6 +4,7 @@
 
 #include "Component.h"
 #include "Components/TransformComponent.h"
+#include "GameObjectID.h"
 
 #include "GameObject.generated.h"
 
@@ -14,21 +15,19 @@ namespace Scythe
     {
         GENERATED_BODY()
     public:
-        using ID = uint64_t;
-        static constexpr ID INVALID_ID = 0xFFFFFFFFFFFFFFFFULL;
-
-        GameObject(const std::string& name = "");
+        using ID = GameObjectID;
+        static constexpr ID INVALID_ID = ID::Invalid();
         
-        GameObject(const GameObject& other);
+        explicit GameObject(ID id, const std::string& name = "");
+        GameObject(const GameObject& other) = delete;
+        GameObject& operator=(const GameObject& other) = delete;
         GameObject(GameObject&& other) noexcept;
-
-        GameObject& operator=(const GameObject& other);
         GameObject& operator=(GameObject&& other) noexcept;
         
         template <typename... StaticComps, typename... Ts>
             requires (std::derived_from<Ts, Component> && ...)
-        GameObject(StaticComponentsTag<StaticComps...>, const std::string& name, UniquePtr<Ts>... components)
-            : m_ID(++s_NextID), m_Name(name)
+        GameObject(StaticComponentsTag<StaticComps...>, ID id, const std::string& name, UniquePtr<Ts>... components)
+            : m_ID(id), m_Name(name)
         {
             using Available = TypeList<StaticComps..., Ts...>;
             static_assert(PackDependenciesSatisfied<Available>::value,
@@ -43,8 +42,8 @@ namespace Scythe
         
         template <typename... Ts>
             requires (std::derived_from<Ts, Component> && ...)
-        GameObject(const std::string& name, UniquePtr<Ts>... components)
-            : m_ID(++s_NextID), m_Name(name) 
+        GameObject(ID id, const std::string& name, UniquePtr<Ts>... components)
+            : m_ID(id), m_Name(name) 
         {
             using Available = TypeList<Ts...>;
             static_assert(PackDependenciesSatisfied<Available>::value,
@@ -147,10 +146,7 @@ namespace Scythe
         std::vector<std::unique_ptr<Component>> m_Components;
         
         void AttachRaw(std::unique_ptr<Component> component);
-        void DetachAllComponents();
-        
-    private:
-        static inline uint64_t s_NextID = 0;
+        void DetachAllComponents() const;
     };
 }
     

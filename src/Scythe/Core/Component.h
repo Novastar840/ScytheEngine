@@ -2,6 +2,7 @@
 #include <cstdint>
 
 #include "ComponentDependencyMeta.h"
+#include "Core/ComponentTypeID.h"
 
 #define DECLARE_COMPONENT_DEPENDENCY(...) using Requires = TypeList<__VA_ARGS__>
 
@@ -26,18 +27,15 @@ namespace Scythe
         
         virtual void OnAttach(GameObject* owner) {}
         virtual void OnDetach() {}
-        
-        static inline uint32_t s_NextTypeID = 0;
     };
     
     template <typename T>
     class ComponentImpl : public Component
     {
     public:
-        static uint32_t StaticTypeID()
+        static constexpr uint32_t StaticTypeID()
         {
-            static uint32_t id = s_NextTypeID++;
-            return id;
+            return ComponentTypeID<T>::Value;
         }
         
         uint32_t GetTypeID() const override

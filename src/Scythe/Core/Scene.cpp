@@ -20,18 +20,36 @@ namespace Scythe
         const Vec3& rotation, 
         const Vec3& scale)
     {
-        m_GameObjects.emplace_back(std::make_unique<GameObject>(
-            name, 
-            MakeComponent<TransformComponent>(position, rotation, scale)));
-        return m_GameObjects.back().get();
+        return AddGameObject(std::make_unique<GameObject>(
+            NextID(), name, MakeComponent<TransformComponent>(position, rotation, scale)));
     }
 
     GameObject* Scene::CreateGameObject(const std::string& name, const Vec3& position)
     {
-        m_GameObjects.emplace_back(std::make_unique<GameObject>(
-            name, 
-            MakeComponent<TransformComponent>(position)));
-        return m_GameObjects.back().get();
+        return AddGameObject(std::make_unique<GameObject>(
+            NextID(), name, MakeComponent<TransformComponent>(position)));
+    }
+
+    GameObject* Scene::AdoptGameObject(std::unique_ptr<GameObject> obj)
+    {
+        assert(obj->GetID().IsValid());
+        assert(FindGameObject(obj->GetID()) == nullptr && "duplicate ID in scene");
+        if (m_IDAllocator && obj->GetID().Authority() == m_IDAllocator->Authority())
+            m_IDAllocator->ReserveAbove(obj->GetID().Local());
+        return AddGameObject(std::move(obj));
+    }
+
+    GameObject* Scene::FindGameObject(GameObjectID id) const
+    {
+        if (!id.IsValid()) return nullptr;
+        for (const auto& go : m_GameObjects)
+            if (go->GetID() == id) return go.get();
+        return nullptr;
+    }
+
+    void Scene::DestroyGameObject(GameObjectID id)
+    {
+        DestroyGameObject(FindGameObject(id));
     }
 
     void Scene::DestroyGameObject(const GameObject* target)
@@ -53,5 +71,11 @@ namespace Scythe
         {
             gameObject->Update(deltaTime);
         }
+    }
+
+    GameObject* Scene::AddGameObject(std::unique_ptr<GameObject> obj)
+    {
+        m_GameObjects.push_back(std::move(obj));
+        return m_GameObjects.back().get();
     }
 }

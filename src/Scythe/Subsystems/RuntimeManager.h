@@ -5,6 +5,7 @@
 #include "Reflection/ReflectionMacros.h"
 
 #include "RuntimeManager.generated.h"
+#include "Core/GameObjectIDAllocator.h"
 
 namespace Scythe
 {
@@ -19,7 +20,9 @@ namespace Scythe
         void RemoveScene(const Scene* target);
         Scene* CreateScene(const std::string& name);
         
+        GameObjectIDAllocator& GetIDAllocator() { return m_IdAllocator; }
     private:
+        GameObjectIDAllocator m_IdAllocator;
         std::vector<UniquePtr<Scene>> m_Scenes;
     };
 }

@@ -4,6 +4,7 @@
 #include <ranges>
 #include <string>
 #include <unordered_map>
+#include <Core/GameObjectID.h>
 
 namespace Scythe
 {
@@ -41,7 +42,7 @@ namespace Scythe::Reflection
         
         std::function<std::unique_ptr<Component>()>   makeComponent;
         std::function<std::unique_ptr<Subsystem>()>   makeSubsystem;
-        std::function<std::unique_ptr<GameObject>()>  makeGameObject;
+        std::function<std::unique_ptr<GameObject>(GameObjectID)>  makeGameObject;
     };
     
     class TypeRegistry

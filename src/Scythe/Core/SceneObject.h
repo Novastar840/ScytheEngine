@@ -13,19 +13,17 @@ namespace Scythe
     public:
         template<typename... Ts>
         SceneObject(
+            GameObjectID id,
             const std::string& name = "",
             Vec3 pos = Vec3(0.f), 
             Quat rot = Quat(1.0f, 0.0f, 0.0f, 0.0f), 
             Vec3 scale = Vec3(1.f),
             std::unique_ptr<Ts>... components)
-                : GameObject(StaticComponentsTag<TransformComponent>{}, name, std::move(components)...), 
+                : GameObject(StaticComponentsTag<TransformComponent>{}, id, name, std::move(components)...), 
                 m_TransformComponent(pos, rot, scale)
         {}
         
-        SceneObject(const SceneObject& other);
         SceneObject(SceneObject&& other) noexcept;
-
-        SceneObject& operator=(const SceneObject& other);
         SceneObject& operator=(SceneObject&& other) noexcept;
 
         template <typename T, typename... Args>

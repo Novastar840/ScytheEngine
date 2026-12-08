@@ -9,6 +9,7 @@ namespace Scythe
 
     void RuntimeManager::AddScene(std::unique_ptr<Scene> scene)
     {
+        scene->SetIDAllocator(&m_IdAllocator);
         m_Scenes.push_back(std::move(scene));
     }
 

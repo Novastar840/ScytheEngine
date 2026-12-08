@@ -2,22 +2,6 @@
 
 namespace Scythe
 {
-    SceneObject::SceneObject(const SceneObject& other)
-    : GameObject(other)
-    {
-        m_TransformComponent = other.m_TransformComponent;
-    }
-    
-    SceneObject& SceneObject::operator=(const SceneObject& other)
-    {
-        if (this == &other)
-            return *this;
-
-        GameObject::operator=(other);
-        m_TransformComponent = other.m_TransformComponent;
-        return *this;
-    }
-
     SceneObject& SceneObject::operator=(SceneObject&& other) noexcept
     {
         if (this == &other)
